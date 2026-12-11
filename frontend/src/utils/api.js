@@ -1,5 +1,16 @@
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
+export const apiUrl = (endpoint) => {
+  if (/^https?:\/\//i.test(endpoint)) {
+    return endpoint;
+  }
+  const normalized = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  return `${API_BASE_URL}${normalized}`;
+};
+
 export const fetchApi = async (endpoint, options = {}, isRetry = false) => {
   let token = localStorage.getItem('token');
+  const resolvedUrl = apiUrl(endpoint);
   
   const defaultHeaders = {
     'Content-Type': 'application/json',
@@ -18,7 +29,7 @@ export const fetchApi = async (endpoint, options = {}, isRetry = false) => {
   };
 
   try {
-    let response = await fetch(endpoint, config);
+    let response = await fetch(resolvedUrl, config);
     
     // Handle Token Expiry (401/403)
     const isAuthEndpoint = endpoint.includes('/api/auth/login') || endpoint.includes('/api/auth/register');
@@ -26,7 +37,7 @@ export const fetchApi = async (endpoint, options = {}, isRetry = false) => {
       const refreshToken = localStorage.getItem('refreshToken');
       if (refreshToken) {
         try {
-          const refreshRes = await fetch('/api/auth/refresh', {
+          const refreshRes = await fetch(apiUrl('/api/auth/refresh'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ refreshToken })
@@ -40,7 +51,7 @@ export const fetchApi = async (endpoint, options = {}, isRetry = false) => {
             // Retry the original request with the new token
             const newConfig = { ...config };
             newConfig.headers['Authorization'] = `Bearer ${data.token}`;
-            response = await fetch(endpoint, newConfig);
+            response = await fetch(resolvedUrl, newConfig);
           } else {
             // Refresh token is invalid/expired
             localStorage.removeItem('token');

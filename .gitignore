@@ -21,3 +21,5 @@ target/
 # Logs
 *.log
 *.json
+!vercel.json
+!frontend/vercel.json

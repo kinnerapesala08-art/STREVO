@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: strevo-backend
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
